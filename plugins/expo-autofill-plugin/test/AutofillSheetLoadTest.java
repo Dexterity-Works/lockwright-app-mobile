@@ -9,6 +9,9 @@ import java.util.List;
  * The search field shows the page being matched so the user can change it.
  */
 public final class AutofillSheetLoadTest {
+    private static final List<String> VIVALDI_CERT = java.util.Collections.singletonList(
+            "E8:A7:85:44:65:5B:A8:C0:98:17:F7:32:76:8F:56:89:B1:66:2E:C4:B2:BC:5A:0B:C0:EC:13:8D:33:CA:3D:1E");
+
     private static int failures = 0;
 
     public static void main(String[] args) {
@@ -16,6 +19,7 @@ public final class AutofillSheetLoadTest {
         typedSearchKeepsText();
         loginChipPreselectMatchesId();
         vivaldiShowsGithubLocation();
+        browserNameWithoutCertShowsAppLocation();
         vivaldiWithoutPageLeavesLocationEmpty();
         nativeAppShowsAndroidAppLocation();
         appWebViewDomainIsNotTheFillLocation();
@@ -62,21 +66,31 @@ public final class AutofillSheetLoadTest {
     private static void vivaldiShowsGithubLocation() {
         expect(
                 "Vivaldi github.com fill shows github.com",
-                AutofillSheetLoad.visibleFillLocation("github.com", "com.vivaldi.browser"),
+                AutofillSheetLoad.visibleFillLocation(
+                        "github.com", "com.vivaldi.browser", VIVALDI_CERT),
                 "github.com");
+    }
+
+    /** #174: a browser's package name without its cert is not trusted. */
+    private static void browserNameWithoutCertShowsAppLocation() {
+        expect(
+                "unverified com.vivaldi.browser claiming github.com shows no page",
+                AutofillSheetLoad.visibleFillLocation(
+                        "github.com", "com.vivaldi.browser", null),
+                "");
     }
 
     private static void vivaldiWithoutPageLeavesLocationEmpty() {
         expect(
                 "Vivaldi without page domain shows empty location, not vivaldi.com",
-                AutofillSheetLoad.visibleFillLocation(null, "com.vivaldi.browser"),
+                AutofillSheetLoad.visibleFillLocation(null, "com.vivaldi.browser", null),
                 "");
     }
 
     private static void nativeAppShowsAndroidAppLocation() {
         expect(
                 "Twitter app fill shows androidapp URI",
-                AutofillSheetLoad.visibleFillLocation(null, "com.twitter.android"),
+                AutofillSheetLoad.visibleFillLocation(null, "com.twitter.android", null),
                 "androidapp://com.twitter.android");
     }
 
@@ -84,7 +98,7 @@ public final class AutofillSheetLoadTest {
     private static void appWebViewDomainIsNotTheFillLocation() {
         expect(
                 "non-browser webDomain shows the app URI, not paypal.com",
-                AutofillSheetLoad.visibleFillLocation("paypal.com", "com.evil.app"),
+                AutofillSheetLoad.visibleFillLocation("paypal.com", "com.evil.app", null),
                 "androidapp://com.evil.app");
         List<String> websites = new ArrayList<>();
         websites.add("https://paypal.com");

@@ -33,6 +33,7 @@ import com.pears.pass.autofill.utils.AutofillConstants;
 import com.pears.pass.autofill.utils.AutofillFillWindow;
 import com.pears.pass.autofill.utils.AutofillHelper;
 import com.pears.pass.autofill.utils.AutofillHostTeardown;
+import com.pears.pass.autofill.utils.CallerCerts;
 import com.pears.pass.autofill.utils.ChipFillDecision;
 import com.pears.pass.autofill.utils.LoginFillPlan;
 import com.pears.pass.autofill.utils.SecureLog;
@@ -119,6 +120,7 @@ public class PearPassAutofillService extends AutofillService {
         List<CredentialItem> matches = AutofillUnlockSession.get().matchingLogins(
                 parsedFields.getWebDomain(),
                 parsedFields.getPackageName(),
+                CallerCerts.fingerprints(this, parsedFields.getPackageName()),
                 loginSlots
         );
         if (matches.isEmpty()) {

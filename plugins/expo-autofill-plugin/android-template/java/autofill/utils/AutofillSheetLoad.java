@@ -1,6 +1,7 @@
 package com.pears.pass.autofill.utils;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -25,8 +26,9 @@ public final class AutofillSheetLoad {
      * browser sent one, else the androidapp URI for a native app.
      * Browsers that omit the page leave this empty so the user can type.
      */
-    public static String visibleFillLocation(String webDomain, String packageName) {
-        String trusted = UriMatchHelper.trustedWebDomain(webDomain, packageName);
+    public static String visibleFillLocation(
+            String webDomain, String packageName, Collection<String> callerCerts) {
+        String trusted = UriMatchHelper.trustedWebDomain(webDomain, packageName, callerCerts);
         if (trusted != null && !trusted.trim().isEmpty()) {
             return trusted.trim();
         }
