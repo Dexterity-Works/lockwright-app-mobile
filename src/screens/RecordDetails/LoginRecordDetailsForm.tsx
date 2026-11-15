@@ -23,7 +23,7 @@ import { useAutoLockContext } from '../../context/AutoLockContext'
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard'
 import { useGetMultipleFiles } from '../../hooks/useGetMultipleFiles'
 import { usePasswordChangeReminder } from '../../hooks/usePasswordChangeReminder'
-import { addHttps } from '../../utils/addHttps'
+import { toOpenableUrl } from '../../utils/addHttps'
 import { getRecordWebsiteValues } from '../../utils/uriMatch'
 import { formatPasskeyDate } from '../../utils/formatPasskeyDate'
 import { getMimeType } from '../../utils/getMimeType'
@@ -211,7 +211,7 @@ export const LoginRecordDetailsForm = ({
                 isGrouped
                 testID={`website-multi-slot-input-slot-${index}`}
                 rightSlot={
-                  website?.length ? (
+                  toOpenableUrl(website) ? (
                     <Button
                       variant="tertiary"
                       size="small"
@@ -219,7 +219,7 @@ export const LoginRecordDetailsForm = ({
                       iconBefore={
                         <OpenInNew color={theme.colors.colorTextPrimary} />
                       }
-                      onClick={() => Linking.openURL(addHttps(website))}
+                      onClick={() => Linking.openURL(toOpenableUrl(website)!)}
                     />
                   ) : undefined
                 }
