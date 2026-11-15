@@ -8,6 +8,22 @@ class NativeClipboard: NSObject {
     private static var lastCopiedText: String?
     private static var clearTimer: Timer?
 
+    // Secrets stay on this device: .localOnly keeps them out of Universal
+    // Clipboard, which would hand them to every Handoff device nearby.
+    @objc
+    func setString(_ text: String, resolver: @escaping RCTPromiseResolveBlock, rejecter: @escaping RCTPromiseRejectBlock) {
+        DispatchQueue.main.async {
+            NativeClipboard.clearTimer?.invalidate()
+            NativeClipboard.lastCopiedText = text
+            let utf8Data = text.data(using: .utf8) ?? Data()
+            UIPasteboard.general.setItems(
+                [["public.utf8-plain-text": utf8Data]],
+                options: [.localOnly: true]
+            )
+            resolver(true)
+        }
+    }
+
     @objc
     func setStringWithExpiration(_ text: String, seconds: Double, resolver: @escaping RCTPromiseResolveBlock, rejecter: @escaping RCTPromiseRejectBlock) {
         DispatchQueue.main.async {
@@ -26,14 +42,17 @@ class NativeClipboard: NSObject {
                     [[pbType: utf8Data]],
                     options: [
                         .expirationDate: expireDate,
-                        .localOnly: false
+                        .localOnly: true
                     ]
                 )
 
                 resolver(true)
             } else {
                 // Fallback for pre-iOS 10.3
-                UIPasteboard.general.string = text
+                UIPasteboard.general.setItems(
+                    [["public.utf8-plain-text": text.data(using: .utf8) ?? Data()]],
+                    options: [.localOnly: true]
+                )
 
                 NativeClipboard.clearTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { _ in
                     self.clearIfMatches(text)

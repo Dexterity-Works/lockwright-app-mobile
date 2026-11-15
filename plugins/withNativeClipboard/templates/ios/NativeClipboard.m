@@ -2,6 +2,10 @@
 
 @interface RCT_EXTERN_MODULE(NativeClipboard, NSObject)
 
+RCT_EXTERN_METHOD(setString:(NSString *)text
+                  resolver:(RCTPromiseResolveBlock)resolver
+                  rejecter:(RCTPromiseRejectBlock)rejecter)
+
 RCT_EXTERN_METHOD(setStringWithExpiration:(NSString *)text
                   seconds:(double)seconds
                   resolver:(RCTPromiseResolveBlock)resolver

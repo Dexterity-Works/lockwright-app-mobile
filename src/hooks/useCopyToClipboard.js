@@ -1,11 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 
 import { useLingui } from '@lingui/react/macro'
-import * as Clipboard from 'expo-clipboard'
 import * as SecureStore from 'expo-secure-store'
 import { CLIPBOARD_CLEAR_TIMEOUT } from 'lockwright-lib-constants'
 import { ContentCopy } from 'lockwright-lib-ui-react-native-components/icons'
-import { Platform } from 'react-native'
 import Toast from 'react-native-toast-message'
 import { colors } from 'src/utils/colors'
 
@@ -66,13 +64,9 @@ export const useCopyToClipboard = () => {
           clipboardTimeout = Number(storedTimeout)
 
         if (clipboardTimeout === null) {
-          // Android keeps clipboard history; the native module flags the
-          // copy sensitive. iOS has no such flag, expo-clipboard is fine.
-          if (Platform.OS === 'android') {
-            await NativeClipboard.setString(text)
-          } else {
-            await Clipboard.setStringAsync(text)
-          }
+          // The native module flags the copy sensitive on Android (clipboard
+          // history) and local-only on iOS (no Universal Clipboard).
+          await NativeClipboard.setString(text)
         } else {
           await NativeClipboard.setStringWithExpiration(
             text,
