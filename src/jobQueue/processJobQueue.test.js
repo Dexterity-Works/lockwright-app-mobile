@@ -211,7 +211,7 @@ describe('processJobQueue', () => {
     expect(jobs[0].retryCount).toBe(3)
   })
 
-  it('should delete job file and attachments when all jobs completed', async () => {
+  it('should delete the job file but not the attachments folder when all jobs completed', async () => {
     const jobs = [
       {
         id: 'job-1',
@@ -227,7 +227,7 @@ describe('processJobQueue', () => {
     await processJobQueue(makeParams())
 
     expect(deleteJobFile).toHaveBeenCalled()
-    expect(deleteAttachmentsFolder).toHaveBeenCalled()
+    expect(deleteAttachmentsFolder).not.toHaveBeenCalled()
   })
 
   it('should write remaining jobs when some are not completed', async () => {

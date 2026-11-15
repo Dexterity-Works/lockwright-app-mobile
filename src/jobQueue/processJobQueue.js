@@ -1,5 +1,5 @@
 import { JobStatus } from './constants'
-import { deleteAttachmentsFolder, deleteJobFile } from './JobFileReader'
+import { deleteJobFile } from './JobFileReader'
 import { processJob } from './JobWorker'
 import { acquireDbWriteGuard, releaseDbWriteGuard } from '../utils/dbGuard'
 import { logger } from '../utils/logger'
@@ -44,6 +44,7 @@ export const processJobQueue = async ({
     }
 
     const pendingJobs = jobs.filter((j) => j.status === JobStatus.PENDING)
+    const handled = new Map()
 
     for (const job of pendingJobs) {
       if (job.vaultId !== activeVaultId) {
@@ -54,6 +55,7 @@ export const processJobQueue = async ({
       }
 
       result.processed++
+      handled.set(job.id, job)
       job.status = JobStatus.IN_PROGRESS
       job.updatedAt = Date.now()
 
@@ -87,11 +89,25 @@ export const processJobQueue = async ({
       }
     }
 
-    const remainingJobs = jobs.filter((j) => j.status !== JobStatus.COMPLETED)
+    // The autofill extension may have appended jobs while we processed
+    // these. Re-read the file and only drop or update the jobs this drain
+    // handled; keep everything else as the extension left it.
+    let currentJobs
+    try {
+      currentJobs = (await vaultClient.readJobQueue()) || []
+    } catch (error) {
+      logger.error('[jobQueue] Failed to re-read job queue:', error)
+      return result
+    }
+
+    const remainingJobs = currentJobs
+      .map((j) => handled.get(j.id) || j)
+      .filter((j) => j.status !== JobStatus.COMPLETED)
 
     if (remainingJobs.length === 0) {
+      // Attachments are removed per job by the handlers; deleting the folder
+      // here could take those of a job appended after the re-read.
       await deleteJobFile()
-      await deleteAttachmentsFolder()
     } else {
       try {
         await vaultClient.writeJobQueue(remainingJobs)

@@ -92,4 +92,31 @@ describe('processJobQueue and a concurrent extension append', () => {
 
     expect(shared.ids()).toEqual(expect.arrayContaining(['A', 'B']))
   })
+
+  it('does not bring back a job the extension replaced during the drain', async () => {
+    const shared = makeSharedJobFile([pending('A'), pending('C')])
+    processJob.mockImplementation(async (job) => {
+      if (job.id === 'A') {
+        // removeJobsForRecord(C's record) + appendJob(D)
+        shared.write(shared.read().filter((j) => j.id !== 'C'))
+        shared.extensionAppend(pending('D'))
+        throw new Error('vault busy')
+      }
+    })
+
+    await run(shared)
+
+    expect(shared.ids()).toEqual(['A', 'D'])
+  })
+
+  it('never deletes the attachments folder', async () => {
+    const shared = makeSharedJobFile([pending('A')])
+    deleteJobFile.mockImplementation(async () => shared.remove())
+    processJob.mockResolvedValue()
+
+    await run(shared)
+
+    expect(shared.ids()).toEqual([])
+    expect(deleteAttachmentsFolder).not.toHaveBeenCalled()
+  })
 })
