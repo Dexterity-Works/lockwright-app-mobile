@@ -9,8 +9,9 @@ const { NativeClipboard } = NativeModules
  */
 export default {
   /**
-   * Set clipboard content that never expires, marked sensitive so it stays
-   * out of clipboard history and previews (Android only)
+   * Set clipboard content that never expires: marked sensitive on Android
+   * (kept out of clipboard history and previews), local-only on iOS (not
+   * shared to other devices through Universal Clipboard)
    * @param {string} text - Text to copy to clipboard
    * @returns {Promise<boolean>} - Success status
    */
