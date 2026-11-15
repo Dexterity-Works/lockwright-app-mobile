@@ -3,6 +3,8 @@ package com.pears.pass.autofill.utils;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -19,14 +21,15 @@ public final class UriMatchHelper {
      * ponytail: static browser packages. Reverse-DNS of
      * com.vivaldi.browser is vivaldi.com, which hides github.com
      * when the browser omits webDomain. Add a package when a fill
-     * from that browser filters to the vendor site.
+     * from that browser filters to the vendor site, and only with its
+     * release cert in PrivilegedBrowsers: webDomain is trusted on the
+     * cert, not the name.
      */
     private static final Set<String> BROWSER_PACKAGES = new HashSet<>(Arrays.asList(
             "com.android.chrome",
             "com.chrome.beta",
             "com.chrome.dev",
             "com.chrome.canary",
-            "com.google.android.apps.chrome",
             "org.mozilla.firefox",
             "org.mozilla.firefox_beta",
             "org.mozilla.focus",
@@ -39,10 +42,6 @@ public final class UriMatchHelper {
             "com.brave.browser",
             "com.sec.android.app.sbrowser",
             "com.duckduckgo.mobile.android",
-            "org.bromite.bromite",
-            "com.kiwibrowser.browser",
-            "com.huawei.browser",
-            "org.torproject.torbrowser",
             "com.android.browser"
     ));
 
@@ -305,26 +304,56 @@ public final class UriMatchHelper {
     /**
      * Page URLs to try for an Android fill: the trusted web domain, then
      * the androidapp package URI. No reverse-DNS https guess: any app can
-     * be named com.paypal.attacker.
+     * be named com.paypal.attacker. Without the caller's certs webDomain
+     * is never trusted.
      */
     public static List<String> pageUrlsForAutofill(String webDomain, String packageName) {
+        return pageUrlsForAutofill(webDomain, packageName, null);
+    }
+
+    /**
+     * @param callerCerts SHA-256 of the calling app's signing certs
+     *                    (upper-case hex, colon separated), from PackageManager
+     */
+    public static List<String> pageUrlsForAutofill(
+            String webDomain, String packageName, Collection<String> callerCerts) {
         List<String> out = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
-        addPageUrl(out, seen, pageUrlFromWebDomain(trustedWebDomain(webDomain, packageName)));
+        addPageUrl(out, seen, pageUrlFromWebDomain(
+                trustedWebDomain(webDomain, packageName, callerCerts)));
         addPageUrl(out, seen, pageUrlFromAndroidApp(packageName));
         return out;
     }
 
     /**
-     * webDomain is the page only when a known browser reports it. Any other
-     * app's WebView can claim paypal.com (loadDataWithBaseURL). A domain
-     * with no package is the Credential Manager rpId, not a view tree.
+     * webDomain is the page only when a known browser reports it, checked by
+     * its signing cert: any app's WebView can claim paypal.com
+     * (loadDataWithBaseURL), and a sideloaded app can take the package name
+     * of a browser that is not installed. A domain with no package is the
+     * Credential Manager rpId, not a view tree.
      * ponytail: no Digital Asset Links check yet, so app WebViews never
      * match a website on their own; the user picks the login in the sheet.
      */
-    public static String trustedWebDomain(String webDomain, String packageName) {
+    public static String trustedWebDomain(
+            String webDomain, String packageName, Collection<String> callerCerts) {
         if (packageName == null || packageName.trim().isEmpty()) return webDomain;
-        return isBrowserPackage(packageName) ? webDomain : null;
+        return isVerifiedBrowser(packageName, callerCerts) ? webDomain : null;
+    }
+
+    /** A listed browser whose signing cert matches its PrivilegedBrowsers entry. */
+    static boolean isVerifiedBrowser(String packageName, Collection<String> callerCerts) {
+        if (!isBrowserPackage(packageName) || callerCerts == null) return false;
+        Set<String> known = PrivilegedBrowsers.fingerprints(
+                packageName.trim().toLowerCase(Locale.ROOT));
+        for (String cert : callerCerts) {
+            if (cert != null && known.contains(cert.trim().toUpperCase(Locale.ROOT))) return true;
+        }
+        return false;
+    }
+
+    /** Listed browser packages, for the test that each has a cert. */
+    static Set<String> browserPackages() {
+        return Collections.unmodifiableSet(BROWSER_PACKAGES);
     }
 
     public static int bestRecordSiteMatchRank(

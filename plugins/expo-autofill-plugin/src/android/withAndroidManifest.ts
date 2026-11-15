@@ -16,10 +16,44 @@ function applyFillHostActivityAttrs(activity: any) {
   activity.$['android:launchMode'] = 'singleTop';
 }
 
+/**
+ * UriMatchHelper.BROWSER_PACKAGES. Autofill reads their signing certs to
+ * trust webDomain; without a <queries> entry Android 11+ hides them.
+ */
+const BROWSER_PACKAGES = [
+  'com.android.chrome',
+  'com.chrome.beta',
+  'com.chrome.dev',
+  'com.chrome.canary',
+  'org.mozilla.firefox',
+  'org.mozilla.firefox_beta',
+  'org.mozilla.focus',
+  'org.mozilla.fenix',
+  'com.vivaldi.browser',
+  'com.vivaldi.browser.snapshot',
+  'com.microsoft.emmx',
+  'com.opera.browser',
+  'com.opera.mini.native',
+  'com.brave.browser',
+  'com.sec.android.app.sbrowser',
+  'com.duckduckgo.mobile.android',
+  'com.android.browser',
+];
+
 export const withAndroidManifest: ConfigPlugin<AutofillPluginOptions> = (config, _options) => {
   return withAndroidManifestMod(config, (cfg) => {
-    const mainApplication = cfg.modResults.manifest.application?.[0];
+    const manifest = cfg.modResults.manifest as any;
+    const mainApplication = manifest.application?.[0];
     if (!mainApplication) return cfg;
+
+    manifest.queries = manifest.queries || [{}];
+    const queries = manifest.queries[0];
+    queries.package = queries.package || [];
+    for (const name of BROWSER_PACKAGES) {
+      if (!queries.package.some((p: any) => p.$?.['android:name'] === name)) {
+        queries.package.push({ $: { 'android:name': name } });
+      }
+    }
 
     // Add Autofill Service
     mainApplication.service = mainApplication.service || [];

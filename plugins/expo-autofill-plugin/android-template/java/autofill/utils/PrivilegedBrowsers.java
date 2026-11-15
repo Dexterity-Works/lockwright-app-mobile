@@ -1,7 +1,17 @@
 package com.pears.pass.autofill.utils;
 
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
- * Browsers allowed to assert a web origin on a passkey request. All release
+ * Browsers allowed to assert a web origin on a passkey request, and whose
+ * webDomain autofill trusts (UriMatchHelper.isVerifiedBrowser). All release
  * signing certs copied from Google's list at
  * https://www.gstatic.com/gpm-passkeys-privileged-apps/apps.json (2026-09-26)
  * in the format androidx.credentials CallingAppInfo.getOrigin expects.
@@ -11,6 +21,30 @@ package com.pears.pass.autofill.utils;
  */
 public final class PrivilegedBrowsers {
     private PrivilegedBrowsers() {}
+
+    private static Map<String, Set<String>> fingerprintsByPackage;
+
+    /** Release cert SHA-256s (upper-case, colon separated) listed for a package; empty if none. */
+    public static synchronized Set<String> fingerprints(String packageName) {
+        if (fingerprintsByPackage == null) {
+            Map<String, Set<String>> map = new HashMap<>();
+            Matcher m = Pattern
+                    .compile("\"(package_name|cert_fingerprint_sha256)\": \"([^\"]+)\"")
+                    .matcher(ALLOWLIST_JSON);
+            String pkg = null;
+            while (m.find()) {
+                if (m.group(1).equals("package_name")) {
+                    pkg = m.group(2);
+                } else if (pkg != null) {
+                    map.computeIfAbsent(pkg, k -> new HashSet<>())
+                            .add(m.group(2).toUpperCase(Locale.ROOT));
+                }
+            }
+            fingerprintsByPackage = map;
+        }
+        Set<String> out = fingerprintsByPackage.get(packageName);
+        return out == null ? Collections.emptySet() : out;
+    }
 
     public static final String ALLOWLIST_JSON =
         "{\n" +

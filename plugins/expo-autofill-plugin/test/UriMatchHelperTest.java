@@ -25,6 +25,9 @@ public final class UriMatchHelperTest {
         vivaldiGithubPageFindsGithubWebsite();
         browserPackageDoesNotGuessItsOwnSite();
         githubAppUriMatchesGithubWebsite();
+        chromeWithItsCertFindsTheSite();
+        browserNameWithWrongCertIsNotTheSite();
+        everyBrowserPackageHasACert();
 
         if (failures > 0) {
             System.err.println(failures + " UriMatchHelper checks failed");
@@ -189,9 +192,41 @@ public final class UriMatchHelperTest {
                         websites,
                         new ArrayList<>(),
                         UriMatchHelper.pageUrlsForAutofill(
-                                "github.com", "com.vivaldi.browser"))
+                                "github.com", "com.vivaldi.browser", listOf("E8:A7:85:44:65:5B:A8:C0:98:17:F7:32:76:8F:56:89:B1:66:2E:C4:B2:BC:5A:0B:C0:EC:13:8D:33:CA:3D:1E")))
                         > 0,
                 true);
+    }
+
+    /** #174: webDomain is trusted on the browser's signing cert. */
+    private static void chromeWithItsCertFindsTheSite() {
+        expect(
+                "Chrome with its release cert matches paypal.com",
+                UriMatchHelper.bestRecordSiteMatchRank(
+                        listOf("https://paypal.com"),
+                        new ArrayList<>(),
+                        UriMatchHelper.pageUrlsForAutofill(
+                                "paypal.com", "com.android.chrome", listOf("F0:FD:6C:5B:41:0F:25:CB:25:C3:B5:33:46:C8:97:2F:AE:30:F8:EE:74:11:DF:91:04:80:AD:6B:2D:60:DB:83".toLowerCase())))
+                        > 0,
+                true);
+    }
+
+    private static void browserNameWithWrongCertIsNotTheSite() {
+        expect(
+                "com.android.chrome signed with Vivaldi's cert does not match paypal.com",
+                UriMatchHelper.bestRecordSiteMatchRank(
+                        listOf("https://paypal.com"),
+                        new ArrayList<>(),
+                        UriMatchHelper.pageUrlsForAutofill(
+                                "paypal.com", "com.android.chrome", listOf("E8:A7:85:44:65:5B:A8:C0:98:17:F7:32:76:8F:56:89:B1:66:2E:C4:B2:BC:5A:0B:C0:EC:13:8D:33:CA:3D:1E")))
+                        > 0,
+                false);
+    }
+
+    private static void everyBrowserPackageHasACert() {
+        for (String pkg : UriMatchHelper.browserPackages()) {
+            expect(pkg + " has a cert in PrivilegedBrowsers",
+                    PrivilegedBrowsers.fingerprints(pkg).isEmpty(), false);
+        }
     }
 
     private static void browserPackageDoesNotGuessItsOwnSite() {

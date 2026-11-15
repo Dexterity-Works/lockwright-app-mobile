@@ -55,6 +55,7 @@ java -cp "$TMP" com.pears.pass.autofill.utils.ChipFillDecisionTest
 
 javac -d "$TMP" \
     "$ROOT/android-template/java/autofill/utils/UriMatchHelper.java" \
+    "$ROOT/android-template/java/autofill/utils/PrivilegedBrowsers.java" \
     "$ROOT/android-template/java/autofill/utils/AutofillSheetLoad.java" \
     "$ROOT/test/AutofillSheetLoadTest.java"
 java -cp "$TMP" com.pears.pass.autofill.utils.AutofillSheetLoadTest
@@ -66,11 +67,15 @@ java -cp "$TMP" com.pears.pass.autofill.utils.FillLogTest
 
 javac -d "$TMP" \
   "$ROOT/android-template/java/autofill/utils/UriMatchHelper.java" \
-  "$ROOT/test/UriMatchHelperTest.java"
+  "$ROOT/android-template/java/autofill/utils/PrivilegedBrowsers.java" \
+  "$ROOT/test/UriMatchHelperTest.java" \
+  "$ROOT/test/AutofillBrowserTrustTest.java"
 java -cp "$TMP" com.pears.pass.autofill.utils.UriMatchHelperTest
+java -cp "$TMP" com.pears.pass.autofill.utils.AutofillBrowserTrustTest
 
 javac -d "$TMP" \
   "$ROOT/android-template/java/autofill/utils/UriMatchHelper.java" \
+  "$ROOT/android-template/java/autofill/utils/PrivilegedBrowsers.java" \
   "$ROOT/android-template/java/autofill/utils/PasskeyPickerPlan.java" \
   "$ROOT/test/PasskeyPickerPlanTest.java"
 java -cp "$TMP" com.pears.pass.autofill.utils.PasskeyPickerPlanTest
@@ -187,6 +192,7 @@ if grep -q 'FLAG_CANCEL_CURRENT' "$SERVICE"; then
 fi
 
 COMBINED="$ROOT/android-template/java/autofill/ui/CombinedItemsFragment.java"
+MANIFEST_PLUGIN="$ROOT/src/android/withAndroidManifest.ts"
 grep -q 'TYPE_IDENTITY' "$COMBINED"
 grep -q 'fullName' "$COMBINED"
 grep -q 'AutofillSheetLoad.searchQuery' "$COMBINED" || {
@@ -325,6 +331,26 @@ grep -q 'pageUrlsForAutofill' "$SESSION" || {
   echo "Unlock session chips must match androidapp package URIs via pageUrlsForAutofill" >&2
   exit 1
 }
+
+# #174: webDomain is trusted on the browser's signing cert, not its name.
+grep -q 'pageUrlsForAutofill(webDomain, packageName, callerCerts)' "$SESSION" || {
+  echo "Unlock session must pass the caller's certs to pageUrlsForAutofill" >&2
+  exit 1
+}
+grep -q 'CallerCerts.fingerprints(this, parsedFields.getPackageName())' "$SERVICE" || {
+  echo "fill service must read the caller's signing certs" >&2
+  exit 1
+}
+if grep -E 'pageUrlsForAutofill\(webDomain, packageName\)|visibleFillLocation\(webDomain, packageName\)' "$COMBINED"; then
+  echo "CombinedItems must pass the caller's certs when trusting webDomain" >&2
+  exit 1
+fi
+for pkg in $(awk '/BROWSER_PACKAGES = new HashSet/,/\)\);/' "$ROOT/android-template/java/autofill/utils/UriMatchHelper.java" | grep -o '"[^"]*"' | tr -d '"'); do
+  grep -q "'$pkg'" "$MANIFEST_PLUGIN" || {
+    echo "$pkg must be in the manifest <queries> so its cert can be read" >&2
+    exit 1
+  }
+done
 
 # #27: the fill session locks with the app. Timing lives in AutofillUnlockWindow
 # (cap + sliding TTL), the app's timeout reaches unlock(), lock() has callers.

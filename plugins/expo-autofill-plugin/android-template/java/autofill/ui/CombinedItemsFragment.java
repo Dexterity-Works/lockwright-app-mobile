@@ -41,6 +41,7 @@ import com.pears.pass.autofill.utils.AutofillConstants;
 import com.pears.pass.autofill.utils.AutofillLockPrefs;
 import com.pears.pass.autofill.utils.AutofillHostTeardown;
 import com.pears.pass.autofill.utils.AutofillSheetLoad;
+import com.pears.pass.autofill.utils.CallerCerts;
 import com.pears.pass.autofill.utils.ChipFillDecision;
 import com.pears.pass.autofill.utils.SecureBufferUtils;
 import com.pears.pass.autofill.utils.SecureLog;
@@ -81,6 +82,7 @@ public class CombinedItemsFragment extends BaseAutofillFragment {
     private String mode;
     private String webDomain;
     private String packageName;
+    private List<String> callerCerts;
     private String rpId;
     private String userName;
     private String recordTypeFilter = CredentialItem.TYPE_LOGIN;
@@ -162,6 +164,7 @@ public class CombinedItemsFragment extends BaseAutofillFragment {
             mode = getArguments().getString(ARG_MODE, MODE_ASSERTION);
             webDomain = getArguments().getString(ARG_WEB_DOMAIN);
             packageName = getArguments().getString(ARG_PACKAGE_NAME);
+            callerCerts = CallerCerts.fingerprints(getContext(), packageName);
             rpId = getArguments().getString(ARG_RP_ID);
             userName = getArguments().getString(ARG_USER_NAME);
             recordTypeFilter = getArguments().getString(ARG_RECORD_TYPE, CredentialItem.TYPE_LOGIN);
@@ -249,7 +252,7 @@ public class CombinedItemsFragment extends BaseAutofillFragment {
                 && CredentialItem.TYPE_LOGIN.equals(recordTypeFilter)) {
             applyingPrefill = true;
             searchInput.setText(
-                    AutofillSheetLoad.visibleFillLocation(webDomain, packageName));
+                    AutofillSheetLoad.visibleFillLocation(webDomain, packageName, callerCerts));
             applyingPrefill = false;
         }
     }
@@ -544,7 +547,7 @@ public class CombinedItemsFragment extends BaseAutofillFragment {
 
     private void applyFilter(String query) {
         List<CredentialItem> out;
-        String pageLocation = AutofillSheetLoad.visibleFillLocation(webDomain, packageName);
+        String pageLocation = AutofillSheetLoad.visibleFillLocation(webDomain, packageName, callerCerts);
         if (AutofillSheetLoad.filterAsTypedQuery(hasUserSearched, query, pageLocation)) {
             out = new ArrayList<>();
             for (CredentialItem c : allCredentials) {
@@ -629,7 +632,7 @@ public class CombinedItemsFragment extends BaseAutofillFragment {
         // Autofill: URI match types + specificity rank (extension parity)
         if (webDomain != null || packageName != null) {
             List<CredentialItem> matches = new ArrayList<>();
-            List<String> pageUrls = UriMatchHelper.pageUrlsForAutofill(webDomain, packageName);
+            List<String> pageUrls = UriMatchHelper.pageUrlsForAutofill(webDomain, packageName, callerCerts);
             for (CredentialItem c : all) {
                 int rank = UriMatchHelper.bestRecordSiteMatchRank(
                         c.getWebsites(), c.getUris(), pageUrls);

@@ -71,12 +71,13 @@ public final class AutofillUnlockSession {
      * Site matches, most specific first. Empty when nothing matches the page
      * (do not dump the whole vault onto the keyboard).
      */
-    public List<CredentialItem> matchingLogins(String webDomain, String packageName, int limit) {
+    public List<CredentialItem> matchingLogins(
+            String webDomain, String packageName, List<String> callerCerts, int limit) {
         if (limit <= 0) return Collections.emptyList();
         synchronized (lock) {
             if (!expireLocked()) return Collections.emptyList();
 
-            List<String> pageUrls = UriMatchHelper.pageUrlsForAutofill(webDomain, packageName);
+            List<String> pageUrls = UriMatchHelper.pageUrlsForAutofill(webDomain, packageName, callerCerts);
 
             List<CredentialItem> matches = new ArrayList<>();
             List<Integer> ranks = new ArrayList<>();
