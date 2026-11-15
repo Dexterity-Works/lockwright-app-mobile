@@ -227,7 +227,9 @@ describe('useCopyToClipboard', () => {
       expect(Clipboard.setStringAsync).not.toHaveBeenCalled()
     })
 
-    it('stays on expo-clipboard on iOS', async () => {
+    // #177: expo-clipboard writes UIPasteboard without .localOnly, so the
+    // secret goes to Universal Clipboard on the user's other devices.
+    it('copies local-only through the native module on iOS', async () => {
       SecureStore.getItemAsync.mockImplementation(neverExpires)
 
       const { result } = renderWithI18n()
@@ -236,8 +238,9 @@ describe('useCopyToClipboard', () => {
         await result.current.copyToClipboard('secret')
       })
 
-      expect(Clipboard.setStringAsync).toHaveBeenCalledWith('secret')
-      expect(NativeClipboard.setString).not.toHaveBeenCalled()
+      expect(NativeClipboard.setString).toHaveBeenCalledWith('secret')
+      expect(NativeClipboard.setStringWithExpiration).not.toHaveBeenCalled()
+      expect(Clipboard.setStringAsync).not.toHaveBeenCalled()
     })
   })
 })
