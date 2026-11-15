@@ -11,6 +11,7 @@ Starts at 0.0.17, after the Lockwright package rename. Earlier history is git.
 
 ### Changed
 
+- Generator: Generate and Copy sit next to the "Generated Password" caption, above the password, as on desktop. The Generator tab has no bottom buttons; when filling in a password field, the bottom keeps only Use Password.
 - The vault process runs on react-native-bare-kit 0.16.0, bare-fetch 3, hyperswarm 4.17.2 and hyperdht 6.35.0.
 
 ### Fixed

@@ -346,22 +346,17 @@ export const CreatePasswordItem = ({ route }: CreatePasswordItemProps) => {
     handlePassphraseRuleChange(rule, !selectedRules.passphrase[rule])
   }
 
-  const handlePrimaryAction = () => {
-    if (onPasswordInsert) {
-      if (historyContext?.uses?.length) {
-        void markHistoryUsed(generatedValue, { uses: historyContext.uses })
-      } else if (historyContext?.contextLabel && historyContext.contextKind) {
-        void markHistoryUsed(generatedValue, {
-          contextLabel: historyContext.contextLabel,
-          contextKind: historyContext.contextKind
-        })
-      }
-      onPasswordInsert(generatedValue)
-      navigation.goBack()
-      return
+  const handleUsePassword = (insert: (value: string) => void) => {
+    if (historyContext?.uses?.length) {
+      void markHistoryUsed(generatedValue, { uses: historyContext.uses })
+    } else if (historyContext?.contextLabel && historyContext.contextKind) {
+      void markHistoryUsed(generatedValue, {
+        contextLabel: historyContext.contextLabel,
+        contextKind: historyContext.contextKind
+      })
     }
-
-    copyToClipboard(generatedValue)
+    insert(generatedValue)
+    navigation.goBack()
   }
 
   const visibleHistory = history.slice(0, HISTORY_DISPLAY_LIMIT)
@@ -386,34 +381,42 @@ export const CreatePasswordItem = ({ route }: CreatePasswordItemProps) => {
         )
       }
       footer={
-        <View style={styles.footer}>
-          <Button
-            variant="secondary"
-            fullWidth
-            onClick={() => setGenerationNonce((n) => n + 1)}
-            data-testid="password-generator-generate"
-          >
-            {t`Generate`}
-          </Button>
+        onPasswordInsert ? (
           <Button
             variant="primary"
             fullWidth
-            onClick={handlePrimaryAction}
-            iconBefore={
-              onPasswordInsert ? undefined : (
-                <ContentCopy color={theme.colors.colorOnPrimary} />
-              )
-            }
+            onClick={() => handleUsePassword(onPasswordInsert)}
           >
-            {onPasswordInsert ? t`Use Password` : t`Copy Password`}
+            {t`Use Password`}
           </Button>
-        </View>
+        ) : undefined
       }
     >
       <View style={styles.section}>
-        <Text variant="caption" color={theme.colors.colorTextSecondary}>
-          {t`Generated Password`}
-        </Text>
+        <View style={styles.sectionHeader} testID="password-generator-caption">
+          <Text variant="caption" color={theme.colors.colorTextSecondary}>
+            {t`Generated Password`}
+          </Text>
+          <View style={styles.sectionActions}>
+            <Button
+              variant="secondary"
+              size="small"
+              onClick={() => setGenerationNonce((n) => n + 1)}
+              data-testid="password-generator-generate"
+            >
+              {t`Generate`}
+            </Button>
+            <Button
+              variant="tertiary"
+              size="small"
+              iconBefore={<ContentCopy width={16} height={16} />}
+              onClick={() => copyToClipboard(generatedValue)}
+              data-testid="password-generator-copy"
+            >
+              {t`Copy`}
+            </Button>
+          </View>
+        </View>
 
         <View
           style={[
@@ -717,8 +720,16 @@ export const CreatePasswordItem = ({ route }: CreatePasswordItemProps) => {
 }
 
 const styles = StyleSheet.create({
-  footer: {
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: rawTokens.spacing12
+  },
+  sectionActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rawTokens.spacing8
   },
   content: {
     paddingTop: rawTokens.spacing16,
