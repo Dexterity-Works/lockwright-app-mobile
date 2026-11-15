@@ -34,7 +34,8 @@
     "eas-build-pre-install": "node -v && npm -v && npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
     "eas-build-post-install": "pnpm exec patch-package && pnpm run build-plugins && pnpm run barekit:link && pnpm run bundle-bare && pnpm run lingui:extract && pnpm run lingui:compile",
     "knip": "knip",
-    "preinstall": "node scripts/ensure-pnpm.mjs"
+    "preinstall": "node scripts/ensure-pnpm.mjs",
+    "pretest": "lingui extract && lingui compile"
   },
   "dependencies": {
     "@expo/metro-runtime": "~5.0.4",
