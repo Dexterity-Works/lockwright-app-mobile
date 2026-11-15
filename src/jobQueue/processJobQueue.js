@@ -100,6 +100,17 @@ export const processJobQueue = async ({
       return result
     }
 
+    // The worklet answers [] when it cannot read the queue (vault locked
+    // during a long drain, file briefly absent). Do not read that as
+    // "nothing left" while the first read held unfinished jobs.
+    if (
+      currentJobs.length === 0 &&
+      jobs.some((j) => j.status !== JobStatus.COMPLETED)
+    ) {
+      logger.error('[jobQueue] Job queue re-read came back empty, keeping file')
+      return result
+    }
+
     const remainingJobs = currentJobs
       .map((j) => handled.get(j.id) || j)
       .filter((j) => j.status !== JobStatus.COMPLETED)

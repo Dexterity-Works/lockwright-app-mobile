@@ -119,4 +119,32 @@ describe('processJobQueue and a concurrent extension append', () => {
     expect(shared.ids()).toEqual([])
     expect(deleteAttachmentsFolder).not.toHaveBeenCalled()
   })
+
+  it('leaves the file alone when the re-read comes back empty but jobs are unfinished', async () => {
+    // The worklet answers [] when it cannot read the queue (vault locked
+    // during a long drain, file briefly absent). That must not read as
+    // "nothing left" and delete jobs that were never processed.
+    const shared = makeSharedJobFile([
+      pending('A'),
+      { ...pending('Z'), vaultId: 'vault-2' }
+    ])
+    deleteJobFile.mockImplementation(async () => shared.remove())
+    processJob.mockResolvedValue()
+    let reads = 0
+    const vaultClient = {
+      readJobQueue: jest.fn(async () => (++reads === 1 ? shared.read() : [])),
+      writeJobQueue: jest.fn(async (jobs) => shared.write(jobs))
+    }
+
+    await processJobQueue({
+      createRecord: jest.fn(),
+      getRecord: jest.fn(),
+      updateRecord: jest.fn(),
+      activeVaultId: 'vault-1',
+      vaultClient
+    })
+
+    expect(deleteJobFile).not.toHaveBeenCalled()
+    expect(shared.ids()).toContain('Z')
+  })
 })
