@@ -9,19 +9,41 @@ Starts at 0.0.17, after the Lockwright package rename. Earlier history is git.
 
 ## [Unreleased]
 
+## [0.0.35] - 2026-11-17
+
+`67691d86ea670f1d67d7803ce209c0e3e4ce0835`
+
+### Security
+
+- On Android, an app that used the package name of a listed browser could have a website's logins offered to it without being that browser. Autofill now trusts a browser's website only when the app's signing certificate matches that browser. Bromite, Kiwi Browser, Huawei Browser and Tor Browser are no longer on the list, because there is no certificate to check them against; autofill treats them like any other app.
+- On iOS, copied passwords and codes went to Universal Clipboard and could reach your other Apple devices. Every copy, with or without a clear timer, now stays on this device.
+- Open website on a login passed any link in the website field to the system, including another app's deep link or a `file://` path that a shared vault member had set. The button now shows only for http, https and mailto addresses.
+- An encrypted export wrote the whole vault, passwords included, in plain text to the vault process log, which Share diagnostic logs includes, and to the system log even with logging off. Export, import and autofill queue commands now log only their size.
+- A member of any vault you share could make this device delete a different vault. A request to remove a device or delete a vault now runs only when it comes from a current member of that vault, and a removal only when it names this device.
+- Joining a vault now refuses an invite whose vault id is malformed or matches a vault on this device in a different case. On Windows and macOS such an invite paired into the existing vault's storage and corrupted it.
+
 ### Changed
 
+- Play versionCode 25.
 - Generator: Generate and Copy sit next to the "Generated Password" caption, above the password, as on desktop. The Generator tab has no bottom buttons; when filling in a password field, the bottom keeps only Use Password.
 - The vault process runs on react-native-bare-kit 0.16.0, bare-fetch 3, hyperswarm 4.17.2 and hyperdht 6.35.0.
-
-### Fixed
-
-- Connections a site closed after a favicon fetch stayed open in the vault process and piled up. bare-http1 moves to 4.6.3, which fixes it.
 
 ### Removed
 
 - The `--defer @tetherto/swarmconf` flag in `bundle:android`, `bundle:ios` and `bundle:autofill`, and the `:dev` bundle scripts that only added it. vault-core no longer requires that package.
 - The F-Droid build: its scripts, the `fdroid` Android flavor and the `android:fdroid` script. Android ships through Play and Forgejo releases.
+
+### Fixed
+
+- A passkey saved through autofill while the app was working through the autofill queue could be deleted with the queue, so the site had the passkey and Lockwright did not. The app now removes only the queue items it handled.
+- Devices that came back from the background at the same moment could stop syncing with each other. Each device now looks for its peers again 3 seconds after it resumes.
+- A damaged block in the local vault database crashed the vault process each time a write reached it. The store that hit the error now stops, its actions fail with `STORAGE_CORRUPT` (or `STORAGE_ERROR` for other write failures), and the rest of the app keeps working.
+- Two parts of the app opening the encryption store at the same time could leave it locked so every read from it failed until the app restarted. They now share one open, and locking during an unlock closes the store.
+- A deleted entry could come back after sync on a slow device and stay in the list. Sync now runs its reconcile steps one at a time, and a delete removes the entry's older-format copy first.
+- A master password change that stopped partway, because the app was closed or one vault failed to open, left vaults that neither password opened. The change now records its progress, and the next unlock finishes it: with the new password, or with the old one if the change stopped before the switch. Vaults already stuck from an earlier change are not recovered by this.
+- Changing a protected vault's password stored a wrap of a new random key instead of the vault's own key. Unlocking still worked because the app reads the key kept on the device, but the stored wrap did not open the vault. A password change now wraps the vault's key, and a vault changed earlier gets a correct wrap the next time you unlock it with its password.
+- Cancelling a pairing just after the other device accepted it left a vault and its network connections open in the background. Cancelling now closes them.
+- Connections a site closed after a favicon fetch stayed open in the vault process and piled up. bare-http1 moves to 4.6.3, which fixes it.
 
 ## [0.0.34] - 2026-11-01
 
