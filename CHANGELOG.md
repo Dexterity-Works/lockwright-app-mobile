@@ -32,6 +32,7 @@ Starts at 0.0.17, after the Lockwright package rename. Earlier history is git.
 
 - The `--defer @tetherto/swarmconf` flag in `bundle:android`, `bundle:ios` and `bundle:autofill`, and the `:dev` bundle scripts that only added it. vault-core no longer requires that package.
 - The F-Droid build: its scripts, the `fdroid` Android flavor and the `android:fdroid` script. Android ships through Play and Forgejo releases.
+- The GitHub Actions checks on pull requests and pushes.
 
 ### Fixed
 
